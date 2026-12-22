@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "dev": "node web/dev.js",
     "build": "node web/build.js"
   },
   "engines": {

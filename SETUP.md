@@ -48,3 +48,5 @@ The website runs without Claude's app. It uses its own password, database and Cl
 5. In My details, under This website, choose `data/online-seed.json` to add the saved jobs and resume. That file is private and is not in this repository.
 
 Optional: `CLAUDE_MODEL` changes the model. The default is `claude-opus-5-6`.
+
+To try the website on this computer first, run `npm install` once, then `npm run dev`, and open http://localhost:8766. It needs no password and saves to `data/dev-db.json`. For the AI, put `ANTHROPIC_API_KEY=...` in a file named `.env.local`. Git ignores both files.
