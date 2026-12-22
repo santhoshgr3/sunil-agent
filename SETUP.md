@@ -7,6 +7,8 @@ You need a Windows computer. Do the steps in order.
 ## 1. Put the folder in place
 Right-click the zip, choose **Extract All**, and extract it to your Desktop. Do not run it from inside the zip.
 
+If you downloaded the project from GitHub, it has no personal files. Copy `config/profile.example.md` to `config/profile.md` and fill it in from the resume. The daily search needs it.
+
 ## 2. Install Python
 Download Python 3.12 or newer from https://www.python.org/downloads/ and run the installer. Tick **Add python.exe to PATH** on its first screen.
 

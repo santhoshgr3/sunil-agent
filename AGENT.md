@@ -13,6 +13,8 @@ Find, check and score Salesforce jobs for the candidate in `config/profile.md`. 
 - Do not edit the scripts, settings, answers or profile during a scheduled run. Report problems instead.
 
 ## Each run
+If `config/profile.md` is missing, stop and ask for it to be made from `config/profile.example.md`. Never guess the facts.
+
 1. Read `config/profile.md`, `config/settings.json`, and if they exist `config/answers.json`, `linkedin/profile.pdf` and `data/requests.json`.
 2. Run `python scripts/fetch_jobs.py`. It also checks Gmail if connected; report a line that says `mail: FAILED`. If it exits with an error, report the failure; do not say "no jobs today".
 3. Read `data/candidates.json`. Read the full description of any job with a plausible title.

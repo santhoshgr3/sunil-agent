@@ -12,9 +12,11 @@ CFG = json.loads((ROOT / "config/settings.json").read_text(encoding="utf-8"))
 SRC = CFG["sources"]
 _a = ROOT / "config/answers.json"
 ANS = json.loads(_a.read_text(encoding="utf-8")) if _a.exists() else {}
-CITIES = [c.lower() for c in ANS.get("cities") or ["Hyderabad"]]
+CITIES = [c.lower() for c in ANS.get("cities", ["Hyderabad"])]  # an empty list means remote only
 REMOTE = ANS.get("remote", True)
 KEY = re.compile(r"salesforce|sfdc|copado|apex", re.I)
+AGGREGATORS = ("jobgether",)  # post for many employers under one name, so only the URL identifies a job
+WARNINGS = []  # postings that failed while the rest of their source worked
 
 
 def get(url, body=None):
@@ -73,7 +75,11 @@ def smartrecruiters(co):
     base = f"https://api.smartrecruiters.com/v1/companies/{co}/postings"
     out = []
     for j in get(base + "?q=salesforce&country=in").get("content", []):
-        d = get(f"{base}/{j['id']}")
+        try:
+            d = get(f"{base}/{j['id']}")
+        except (OSError, ValueError) as e:
+            WARNINGS.append(f"smartrecruiters:{co} posting {j['id']}: {type(e).__name__} {e}")
+            continue
         loc = j["location"]
         mode = "remote" if loc.get("remote") else "hybrid" if loc.get("hybrid") else "on_site"
         body = " ".join(s.get("text", "") for s in d.get("jobAd", {}).get("sections", {}).values() if isinstance(s, dict))
@@ -85,9 +91,12 @@ def smartrecruiters(co):
 def workday(site):
     """One company at a time, paced, because Workday rate-limits bursts."""
     out, seen = [], set()
-    for city in CITIES[:3]:
+    for city in CITIES[:3] or ["india"]:
         for query in ("salesforce support", "salesforce developer", "technical support engineer"):
-            out += workday_search(site, f"{query} {city}", seen)
+            try:
+                out += workday_search(site, f"{query} {city}", seen)
+            except (OSError, ValueError) as e:
+                WARNINGS.append(f"workday:{site['company']} search '{query} {city}': {type(e).__name__} {e}")
             time.sleep(1)
     return out
 
@@ -111,7 +120,11 @@ def workday_search(site, query, seen):
         if site["company"] != "Salesforce" and not re.search(r"salesforce|support|copado", p["title"], re.I):
             continue
         time.sleep(0.4)
-        i = get(base + path)["jobPostingInfo"]
+        try:
+            i = get(base + path)["jobPostingInfo"]
+        except (OSError, ValueError, KeyError) as e:
+            WARNINGS.append(f"workday:{site['company']} posting {path}: {type(e).__name__} {e}")
+            continue
         if i.get("canApply") is False:
             continue
         place = "; ".join([i.get("location", "")] + (i.get("additionalLocations") or []))
@@ -124,6 +137,11 @@ def norm(s):
     return re.sub(r"[^a-z0-9]+", " ", (s or "").lower()).strip()
 
 
+def same_key(company, title, place):
+    """Jobs with the same key are the same job. None means that only the URL counts."""
+    return None if norm(company).startswith(AGGREGATORS) else (norm(company), norm(title), norm(place))
+
+
 def suitable(j, cutoff):
     """Return a skip reason, or '' to keep."""
     if not KEY.search(j["title"] + " " + j["description"]):
@@ -133,6 +151,8 @@ def suitable(j, cutoff):
     in_city = any(c in j["location"].lower() for c in CITIES)
     if not in_city and not (REMOTE and "remote" in (j["work_mode"] + j["location"]).lower()):
         return "location"
+    if not in_city and j["source"] == "workday" and not re.search(r"\bindia\b", j["location"], re.I):
+        return "location"  # Workday lists every country; the other sources are already limited to India
     if j["posted"] and j["posted"] < cutoff:
         return "too old"
     return ""
@@ -162,14 +182,16 @@ def main():
         with tracker.open(encoding="utf-8-sig", newline="") as f:
             for r in csv.DictReader(f):
                 known_urls.add(r["url"])
-                known_names.add((norm(r["company"]), norm(r["title"])))
+                known_names.add(same_key(r["company"], r["title"], r["location"]))
     cutoff = (date.today() - timedelta(days=CFG["max_job_age_days"])).isoformat()
+    known_names.discard(None)
+    errors += WARNINGS
     keep, skipped, seen = [], {}, set()
     for j in jobs:
-        name = (norm(j["company"]), norm(j["title"]))
+        name = same_key(j["company"], j["title"], f"{j['location']} ({j['work_mode']})")  # as tracker.csv stores it
         if j["url"] in seen or name in seen:
             continue
-        seen.update([j["url"], name])
+        seen.update({j["url"], name} - {None})
         why = "already tracked" if j["url"] in known_urls or name in known_names else suitable(j, cutoff)
         if why:
             skipped[why] = skipped.get(why, 0) + 1

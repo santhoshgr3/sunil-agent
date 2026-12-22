@@ -2,6 +2,14 @@
 const TOKEN = document.querySelector("meta[name=token]").content;
 const main = document.getElementById("main"), toast = document.getElementById("toast");
 let S, filter = "open", toastTimer;
+const drafts = {}; // unsent text, kept when the page is drawn again
+const keep = (k, node) => { node.value = drafts[k] || ""; node.addEventListener("input", () => { drafts[k] = node.value; }); return node; };
+// Clears the drafts that a successful action has used. Text is kept if it fails.
+async function send(button, keys, path, body, done) {
+  const old = keys.map(k => drafts[k]);
+  keys.forEach(k => { delete drafts[k]; });
+  if (!await act(button, path, body, done)) keys.forEach((k, i) => { drafts[k] ??= old[i]; });
+}
 
 // Every piece of text goes in as text, never HTML: job posts and emails are untrusted.
 function el(tag, props, ...kids) {
@@ -80,7 +88,7 @@ const tabs = {
     const tips = S.suggestions.filter(s => !S.done.includes(s.id));
     const due = S.jobs.filter(j => j.due);
     const top = S.jobs.filter(j => j.status === "new" && j.decision === "apply").sort((a, b) => b.score - a.score);
-    const ask = el("textarea", { maxLength: 1500, placeholder: "For example: Which skill should I learn first?" });
+    const ask = keep("ask", el("textarea", { maxLength: 1500, placeholder: "For example: Which skill should I learn first?" }));
     return [
       el("h2", {}, "What I suggest next"),
       p(S.last_run ? `Last found new jobs on ${S.last_run}.` : "No jobs found yet.", "soft"),
@@ -94,14 +102,14 @@ const tabs = {
       top.length ? top.map(jobCard) : p("No new job scores high enough to apply. Check the Review list under Jobs."),
       el("h2", {}, "Ask your agent"), p("Questions are answered in the next daily run, not instantly.", "soft"),
       el("label", {}, "Your question", ask),
-      el("div", { className: "row" }, el("button", { className: "main", onclick: e => act(e.target, "/api/request", { text: ask.value }, "Question saved for the next run.") }, "Send question")),
+      el("div", { className: "row" }, el("button", { className: "main", onclick: e => send(e.target, ["ask"], "/api/request", { text: ask.value }, "Question saved for the next run.") }, "Send question")),
       S.requests.slice().reverse().map(r => el("div", { className: "item" }, el("h3", {}, r.text),
         r.answer ? el("div", { className: "answer" }, r.answer) : p("Waiting for the next daily run.", "soft"))),
     ];
   },
   jobs() {
     const groups = {
-      open: ["To decide", j => ["new", "approved"].includes(j.status) && j.decision !== "skip"],
+      open: ["To decide", j => j.status === "approved" || (j.status === "new" && j.decision !== "skip")],
       active: ["Applied", j => ["applied", "interview", "offer"].includes(j.status.toLowerCase())],
       closed: ["Skipped or rejected", j => ["skipped", "rejected"].includes(j.status) || (j.decision === "skip" && j.status === "new")],
     };
@@ -130,7 +138,7 @@ const tabs = {
       salary_current: n(f.salary_current), salary_min: n(f.salary_min), notice_days: n(f.notice_days),
       cities: f.cities.value.split(","), remote: f.remote.checked, roles: on("roles"), shifts: on("shifts"),
       skills: Object.fromEntries(f.skills.filter(s => s.value).map(s => [s.name, s.value])), facts: f.facts.value, avoid: f.avoid.value,
-    }, "Saved. Job scores are up to date.") }, "Save my details");
+    }, "Saved. Skill answers change scores now. Places, roles, times and pay apply to jobs found from the next run.") }, "Save my details");
     return [
       el("h2", {}, "My details"), p("The agent uses these to choose and score jobs. They stay on this computer, except that Claude reads them during the daily run."),
       el("fieldset", {}, el("legend", {}, "Pay and notice"), el("div", { className: "fields" },
@@ -147,7 +155,7 @@ const tabs = {
     ];
   },
   connect() {
-    const m = S.mail, mail = el("input", { type: "email", autocomplete: "off" }), pass = el("input", { type: "password", autocomplete: "off" }), file = el("input", { type: "file", accept: "application/pdf" });
+    const m = S.mail, mail = keep("mail", el("input", { type: "email", autocomplete: "off" })), pass = keep("pass", el("input", { type: "password", autocomplete: "off" })), file = el("input", { type: "file", accept: "application/pdf" });
     return [
       el("h2", {}, "Connections"),
       el("section", { className: "item" }, el("h3", {}, "Gmail"),
@@ -160,7 +168,7 @@ const tabs = {
             el("li", {}, "Enter the 16-letter app password below. Do not use your normal Gmail password.")),
           p("An app password can open the whole mailbox. It is stored encrypted for this Windows account, and you can cancel it in Google at any time.", "soft"),
           el("div", { className: "fields" }, el("label", {}, "Gmail address", mail), el("label", {}, "App password", pass)),
-          el("div", { className: "row" }, el("button", { className: "main", onclick: e => act(e.target, "/api/mail/connect", { email: mail.value, password: pass.value }, "Gmail connected.") }, "Connect Gmail"))]),
+          el("div", { className: "row" }, el("button", { className: "main", onclick: e => send(e.target, ["mail", "pass"], "/api/mail/connect", { email: mail.value, password: pass.value }, "Gmail connected.") }, "Connect Gmail"))]),
       el("section", { className: "item" }, el("h3", {}, "LinkedIn profile"),
         p("LinkedIn does not let apps read a full profile, so add a copy. On your profile choose More, then Save to PDF. Update it when your profile changes."),
         S.linkedin && p("Profile added " + S.linkedin + ". Suggestions come with the next daily run."),

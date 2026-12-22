@@ -51,7 +51,11 @@ def connect(address, password):
         raise RuntimeError("That email address does not look right.")
     if not re.fullmatch(r"[a-zA-Z]{16}", password):
         raise RuntimeError("Use a Google app password: 16 letters. Never enter the normal Gmail password here.")
-    login(address, password).logout()
+    try:
+        login(address, password).logout()
+    except imaplib.IMAP4.error:
+        raise RuntimeError("Gmail stopped answering. Try again in a few minutes.")
+    SECRET.parent.mkdir(exist_ok=True)
     SECRET.write_bytes(base64.b64encode(_dpapi(password.encode(), True)))
     write_json("data/mail.json", {"email": address, "last_sync": "", "error": ""})
 
@@ -97,12 +101,15 @@ def alert_jobs(msg):
     if not site or not body:
         return []
     parser = Links()
-    parser.feed(body.get_content())
+    try:
+        parser.feed(body.get_content())
+    except LookupError:  # unknown character set: skip this email, keep the rest
+        return []
     out = []
     for text, url in parser.links:
         if not KEY.search(text) or len(text) > 160 or not url.startswith("https://"):
             continue
-        if re.search(r"unsubscribe|see all|view all|manage", text, re.I):
+        if re.search(r"\b(unsubscribe|see all|view all)\b|^manage\b|\bmanage (your |my )?(job )?alerts?\b", text, re.I):
             continue
         m = re.search(r"linkedin\.com/(?:comm/)?jobs/view/(?:[^/?]*-)?(\d+)", url)
         if site == "LinkedIn":
@@ -146,6 +153,8 @@ def sync():
                 name, addr = email.utils.parseaddr(str(msg["From"] or ""))
                 subject = str(msg["Subject"] or "")
                 replies[(addr, subject)] = {"from": name or addr, "subject": subject, "date": when(msg)}
+    except (imaplib.IMAP4.error, LookupError):
+        raise RuntimeError("Gmail stopped answering or sent an email that could not be read. Try again in a few minutes.")
     finally:
         try:
             box.logout()

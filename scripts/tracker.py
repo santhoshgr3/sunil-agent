@@ -22,6 +22,7 @@ def read_json(name, default):
 
 def write_json(name, value):
     p = ROOT / name
+    p.parent.mkdir(parents=True, exist_ok=True)
     tmp = p.with_suffix(".tmp")
     tmp.write_text(json.dumps(value, indent=1, ensure_ascii=False), encoding="utf-8")
     tmp.replace(p)
@@ -31,6 +32,7 @@ def write_json(name, value):
 def locked():
     """Stop the web app and the daily run from overwriting each other's changes."""
     lock, end = ROOT / "data/.lock", time.time() + 10
+    lock.parent.mkdir(exist_ok=True)  # data/ is not in the repository
     while True:
         try:
             os.close(os.open(lock, os.O_CREAT | os.O_EXCL))

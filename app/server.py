@@ -85,6 +85,8 @@ def save_job(b):
         if b["status"] not in STATUSES:
             raise Bad("Unknown status.")
         row["status"] = b["status"]
+        if b["status"] in ("new", "approved", "skipped"):
+            row["applied_on"] = ""
         if b["status"] == "applied" and not row["applied_on"]:
             row["applied_on"] = date.today().isoformat()
     if "notes" in b:
