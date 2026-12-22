@@ -1,0 +1,12 @@
+data/
+config/answers.json
+linkedin/
+tracker.csv
+__pycache__/
+*.pdf
+
+# Personal: keep out of the public repository
+config/profile.md
+applications/
+daily/
+*.secret

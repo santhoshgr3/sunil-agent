@@ -1,0 +1,40 @@
+{
+  "locations": [
+    "Hyderabad",
+    "Remote in India"
+  ],
+  "experience_years": 7,
+  "max_job_age_days": 45,
+  "apply_score": 75,
+  "review_score": 60,
+  "daily_limit": 10,
+  "salary_min_lpa": null,
+  "notice_period_days": null,
+  "searches": [
+    "salesforce support",
+    "salesforce developer",
+    "salesforce engineer",
+    "salesforce release",
+    "copado",
+    "salesforce administrator"
+  ],
+  "sources": {
+    "workable": true,
+    "lever": [
+      "jobgether",
+      "brillio-2",
+      "thinkahead"
+    ],
+    "smartrecruiters": [
+      "Version1"
+    ],
+    "workday": [
+      {
+        "company": "Salesforce",
+        "host": "salesforce.wd12.myworkdayjobs.com",
+        "tenant": "salesforce",
+        "site": "External_Career_Site"
+      }
+    ]
+  }
+}

@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sunil's job agent</title>
+<meta name="claude:search" content="A personal job search agent and career assistant. The person chats with an AI agent, searches the web for jobs, sees each job scored against their resume, writes cover notes and tailored resumes, practises interviews, checks Gmail for recruiter replies and tracks applications and tasks. Styled like Indian railway signs: a yellow station board, coach blue, frosted glass panels over a landscape, and a train line that shows each stage from deciding to an offer. Also known as a job tracker or application tracker.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind:wght@400;500;600&family=Khand:wght@500;600&display=swap">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<svg id="scene" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="sky1"/><stop offset=".55" class="sky2"/><stop offset="1" class="sky3"/></linearGradient>
+    <linearGradient id="far" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="far1"/><stop offset="1" class="far2"/></linearGradient>
+    <linearGradient id="near" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="near1"/><stop offset="1" class="near2"/></linearGradient>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h1440v900H0z"/>
+  <circle class="sun" cx="1110" cy="300" r="170"/>
+  <path class="cloud" d="M120 190q10-46 62-42 24-50 82-36 50-28 84 18 58-4 62 60zM780 120q8-34 48-32 20-38 64-26 38-20 64 14 44-2 48 44z"/>
+  <path fill="url(#far)" d="M0 560q90-90 190-70 70-120 190-96 90 14 130 96 110-70 220-20 90-130 220-96 100 26 140 110 90-60 180-20 90-40 170 10v426H0z"/>
+  <path fill="url(#near)" d="M0 700q160-90 330-44 150-80 320-10 180-70 360 0 200-80 430-6v260H0z"/>
+  <g class="rail"><path d="M0 800h1440v7H0zM0 836h1440v9H0z"/><path d="M20 800l-14 45h14l12-45zM140 800l-12 45h14l10-45zM260 800l-10 45h14l8-45zM380 800l-8 45h14l6-45zM500 800l-6 45h14l4-45zM620 800l-3 45h14l1-45zM740 800l0 45h14l-2-45zM860 800l4 45h14l-6-45zM980 800l6 45h14l-8-45zM1100 800l8 45h14l-10-45zM1220 800l10 45h14l-12-45zM1340 800l12 45h14l-14-45z"/></g>
+</svg>
+<claude-header class="top">
+  <strong>Sunil's job agent</strong>
+  <a href="#alerts">Alerts<span id="unread" class="count" hidden></span></a><a href="#connections">Connections</a><a href="#details">My details</a>
+</claude-header>
+<nav id="tabs" aria-label="Main"><a href="#today">Today</a><a href="#jobs">Jobs</a><a href="#agent">Ask</a><a href="#documents">Documents</a><a href="#tasks">Tasks</a></nav>
+<p id="notice" role="status" hidden></p>
+<main>
+  <section id="v-today">
+    <div class="board big">
+      <h1 id="headline">Your job search</h1>
+      <p id="subline">Loading your jobs…</p>
+      <div class="railway" id="line1"></div>
+    </div>
+    <div class="wrap today">
+      <div><h2 id="besthead" hidden>Best match</h2><div id="best"></div></div>
+      <div>
+        <h2>Do next</h2>
+        <div id="next"></div>
+        <form id="quick"><label for="quicktext">Ask for help<input id="quicktext" maxlength="2000" placeholder="Write a reply to a recruiter"></label><button class="go">Ask</button></form>
+      </div>
+    </div>
+  </section>
+  <section id="v-agent" hidden>
+    <div class="wrap ask">
+      <div class="helps"><h1>Ask</h1><p>Get help with any part of your job search. Paste a job post or a recruiter's message to start.</p><div id="starters"></div></div>
+      <div class="talk">
+        <div id="log" aria-live="polite"></div>
+        <form id="composer">
+          <label for="draft" class="hide">Your message</label>
+          <textarea id="draft" rows="2" maxlength="12000" placeholder="Type or paste here"></textarea>
+          <div class="row">
+            <label class="check" id="webwrap" hidden><input type="checkbox" id="web"> Search the web</label>
+            <button type="button" id="stop" hidden>Stop</button>
+            <button class="go" id="send">Send</button>
+          </div>
+          <p class="soft" id="webnote" hidden>For web searches, only this message is used. Your resume and details are left out.</p>
+        </form>
+      </div>
+    </div>
+  </section>
+  <section id="v-alerts" hidden>
+    <div class="board"><h1>Alerts</h1><p>New matches, recruiter replies, due tasks and follow-ups. New ones appear after each daily check.</p></div>
+    <div class="wrap">
+    <div class="row"><button id="readall">Mark all as read</button></div>
+    <div id="alertlist"></div>
+    </div>
+  </section>
+  <section id="v-jobs" hidden>
+    <div class="board">
+      <h1>Jobs</h1>
+      <div class="row"><button class="go" id="daily">Run daily check</button><button id="find">Find new jobs</button><button id="mailjobs">Check Gmail for replies</button><button id="halt" hidden>Stop</button><span id="wasend"></span></div>
+      <p id="findnote" role="status"></p>
+      <ul id="sources"></ul>
+      <div class="railway" id="line2"></div>
+    </div>
+    <div class="wrap split">
+      <div>
+        <div class="listhead"><h2 id="listname">To decide</h2><button type="button" class="link" id="f-closed"></button></div>
+        <div id="joblist"></div>
+        <p id="model" class="soft listhead" style="margin-top:14px"></p>
+      </div>
+      <div id="sheet"></div>
+    </div>
+  </section>
+  <section id="v-documents" hidden>
+    <div class="board"><h1>Documents</h1><p>Cover notes, tailored resumes and interview notes. Only you can see these.</p></div>
+    <div class="wrap">
+    <div id="doclist"></div>
+    </div>
+  </section>
+  <section id="v-tasks" hidden>
+    <div class="board"><h1>Tasks</h1><p>Reminders, deadlines and replies you owe. Daily checks add recruiter replies here.</p></div>
+    <div class="wrap">
+    <form id="taskform" class="fields">
+      <label for="tasktext">Task<input id="tasktext" maxlength="300" required></label>
+      <label for="taskdue">Due date<input id="taskdue" type="date"></label>
+      <button class="go">Add task</button>
+    </form>
+    <div id="tasklist"></div>
+    </div>
+  </section>
+  <section id="v-connections" hidden>
+    <div class="board"><h1>Connections</h1><p>You sign in on each service's own page. This app never asks for a password.</p></div>
+    <div class="wrap">
+    <div class="svc"><h2>Gmail</h2><div>
+    <p>Reads job alerts and recruiter replies, only when you run a check or ask. It never sends, changes or deletes mail. Connect Gmail in Claude under Settings, Connectors, then check it here.</p>
+    <p id="mailstate" class="soft" role="status"></p>
+    <div class="row"><button id="mailtest">Check Gmail</button></div>
+    </div></div>
+    <div class="svc"><h2>Indeed</h2><div>
+    <p>Searches live jobs through Indeed's own Claude connector. Connect Indeed in Claude under Settings, Connectors, then check it here.</p>
+    <p id="indeedstate" class="soft" role="status"></p>
+    <div class="row"><button id="indeedtest">Check Indeed</button></div>
+    </div></div>
+    <div class="svc"><h2>LinkedIn, Naukri and other job sites</h2><div>
+    <p>These sites do not let personal apps sign in and search. Turn on their job alerts instead: open each search below, sign in, and turn on the email alert to the Gmail account you connected. The daily check then reads the alerts.</p>
+    <div class="row" id="sitelinks"></div>
+    </div></div>
+    <div class="svc"><h2>LinkedIn profile</h2><div>
+    <p>On your profile choose More, then Save to PDF, and add the file here. You can also paste the text.</p>
+    <p id="listate" class="soft"></p>
+    <label for="lifile">Profile PDF<input type="file" id="lifile" accept="application/pdf"></label>
+    <label for="litext">Profile text<textarea id="litext" rows="6"></textarea></label>
+    <div class="row"><button class="go" id="lisave">Save LinkedIn profile</button></div>
+    </div></div>
+    <div class="svc"><h2>WhatsApp</h2><div>
+    <p>Send your job summary to your own WhatsApp. The app fills in the message and you press send. It cannot send by itself.</p>
+    <p id="wastate" class="soft"></p>
+    <form id="waform"><label for="wanum">Your WhatsApp number<input id="wanum" type="tel" autocomplete="tel" placeholder="+91 98765 43210"></label>
+      <div class="row"><button class="go">Save number</button><button type="button" id="waremove">Remove number</button><span id="walinks"></span></div></form>
+    </div></div>
+    <div class="svc"><h2>Daily check</h2><div>
+    <label class="check"><input type="checkbox" id="autorun"> Run the daily check when I first open the app on a weekday</label>
+    <p class="soft">It uses your Claude allowance and takes several minutes.</p>
+    </div></div>
+    </div>
+  </section>
+  <section id="v-details" hidden>
+    <div class="board"><h1>My details</h1><p>Pay, notice, chats, documents, LinkedIn text and your WhatsApp number are private to your account. The resume and job list are also visible to anyone you make an Editor.</p></div>
+    <div class="wrap">
+    <form id="detailform"></form>
+    <h2 style="margin-top:40px">Resume used for every application</h2>
+    <p>Correct this if anything is wrong. Everything written for you is based on it.</p>
+    <label for="resume">Resume text<textarea id="resume" rows="14"></textarea></label>
+    <div class="row"><button class="go" id="resumesave">Save resume</button></div>
+    </div>
+  </section>
+</main>
+<script src="ml.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
