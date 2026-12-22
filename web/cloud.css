@@ -1,0 +1,5 @@
+.signin { width: min(26rem, calc(100vw - 2rem)); padding: 1.5rem; border: 0; border-radius: 1.25rem; }
+.signin::backdrop { background: rgb(12 24 64 / .6); backdrop-filter: blur(12px); }
+.signin input, .sitedata input { display: block; width: 100%; margin: .4rem 0 1rem; }
+.signin li { margin: .5rem 0; }
+.sitedata { margin-top: 2rem; }

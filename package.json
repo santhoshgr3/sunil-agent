@@ -1,0 +1,14 @@
+{
+  "name": "sunil-agent",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node web/build.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.24.0"
+  }
+}

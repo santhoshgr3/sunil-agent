@@ -10,3 +10,9 @@ config/profile.md
 applications/
 daily/
 *.secret
+
+# Website build
+node_modules/
+dist/
+.vercel/
+.env*
