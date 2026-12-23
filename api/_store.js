@@ -13,10 +13,12 @@ export function addressProblem() {
   if (custom) return false;
   if (!process.env.DATABASE_URL) return "database";
   const a = address();
-  if (!a || /^\[.*\]$/.test(a.password)) return "address";
+  if (!a || /^\[.*\]$|^YOUR-/.test(a.password)) return "address";
+  if (/\.pooler\.supabase\.com$/.test(a.host) && !a.user.includes(".")) return "user";
   return /^db\..+\.supabase\.co$/.test(a.host) && "pooler"; // IPv6 only, which Vercel cannot reach.
 }
-export const setupProblem = e => ["28P01", "28000", "ENOTFOUND"].includes(e.code) || /tenant|password authentication/i.test(e.message) ? "login" : null;
+export const setupProblem = e => e.code === "ENOTFOUND" ? "host" : /tenant/i.test(e.message) ? "tenant"
+  : ["28P01", "28000"].includes(e.code) || /password authentication/i.test(e.message) ? "dbpassword" : null;
 
 let pool, ready;
 function db() {

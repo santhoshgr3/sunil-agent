@@ -11,7 +11,10 @@
     database: "DATABASE_URL: in Supabase, choose Connect, copy the Transaction pooler address, and put your database password in it.",
     pooler: "DATABASE_URL has the direct address. In Supabase, choose Connect and copy the Transaction pooler address instead.",
     address: "DATABASE_URL is not complete. Copy the Transaction pooler address from Supabase again and replace [YOUR-PASSWORD], brackets included.",
-    login: "DATABASE_URL has the wrong database password, user or region. Copy the Transaction pooler address from Supabase again.",
+    user: "DATABASE_URL has the wrong user. It must be postgres, a dot, then your project's ID. Copy the Transaction pooler address from Supabase again.",
+    host: "DATABASE_URL has a server name that does not exist. Copy the Transaction pooler address from Supabase again.",
+    tenant: "DATABASE_URL has the wrong project ID or region. Copy the Transaction pooler address from Supabase again.",
+    dbpassword: "DATABASE_URL has the wrong database password. Reset it in Supabase, under Database settings, and put the new one in the address.",
   };
   let asking;
   const panel = (...kids) => { const d = make("dialog", { className: "signin" }, ...kids); d.oncancel = e => e.preventDefault(); document.body.append(d); d.showModal(); return d; };
