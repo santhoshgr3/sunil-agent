@@ -21,19 +21,29 @@ export const setupProblem = e => e.code === "ENOTFOUND" ? "host" : /tenant/i.tes
   : ["28P01", "28000"].includes(e.code) || /password authentication/i.test(e.message) ? "dbpassword" : null;
 
 let pool, ready;
-function db() {
-  if (!pool) {
-    const a = address(), local = ["localhost", "127.0.0.1"].includes(a.host);
-    pool = new pg.Pool({ ...a, max: 2, idleTimeoutMillis: 5000, connectionTimeoutMillis: 8000, ssl: local ? false : /\.supabase\.(com|co)$/.test(a.host) ? { ca: supabaseCa } : true });
-    pool.on("error", e => console.error("Database:", e.message)); // A dropped idle connection is replaced on the next request.
-  }
-  return ready ||= pool.query(`
+function open(a) {
+  const local = ["localhost", "127.0.0.1"].includes(a.host);
+  pool = new pg.Pool({ ...a, max: 2, idleTimeoutMillis: 5000, connectionTimeoutMillis: 8000, ssl: local ? false : /\.supabase\.(com|co)$/.test(a.host) ? { ca: supabaseCa } : true });
+  pool.on("error", e => console.error("Database:", e.message)); // A dropped idle connection is replaced on the next request.
+  return pool.query(`
     create schema if not exists sunil_agent;
     create table if not exists sunil_agent.docs (path text primary key, data jsonb not null);
     create table if not exists sunil_agent.tries (who text primary key, n int not null, until timestamptz not null);
     alter table sunil_agent.docs enable row level security;
-    alter table sunil_agent.tries enable row level security;`).catch(e => { ready = null; throw e; });
+    alter table sunil_agent.tries enable row level security;`);
 }
+async function start() {
+  const a = address(), old = pool;
+  old?.end().catch(() => {});
+  try { return await open(a); } catch (e) {
+    // Supabase has two servers in each region, aws-0 and aws-1, and a project is on only one of them.
+    const host = a.host.replace(/^aws-[01](?=-.+\.pooler\.supabase\.com$)/, x => x === "aws-0" ? "aws-1" : "aws-0");
+    if (host === a.host || setupProblem(e) !== "tenant") throw e;
+    pool.end().catch(() => {});
+    return open({ ...a, host });
+  }
+}
+const db = () => ready ||= start().catch(e => { ready = null; throw e; });
 const query = async (sql, values) => { await db(); return pool.query(sql, values); };
 // Postgres refuses broken characters, which cut-off emoji and some PDFs contain.
 const clean = d => JSON.stringify(d, (k, v) => typeof v === "string" ? v.toWellFormed().replaceAll("\0", "") : v);
