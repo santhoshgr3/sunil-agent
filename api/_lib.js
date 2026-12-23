@@ -1,14 +1,13 @@
 // Shared by the functions: settings, sign-in cookie and storage. Files starting with _ are not public.
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
+import { addressProblem, setupProblem, store } from "./_store.js";
 
-const env = process.env, KEY = "sunil-agent", DAYS = 30;
-const redisUrl = () => env.KV_REST_API_URL || env.UPSTASH_REDIS_REST_URL;
-const redisToken = () => env.KV_REST_API_TOKEN || env.UPSTASH_REDIS_REST_TOKEN;
+const env = process.env, DAYS = 30;
 
 export const missing = () => [
   !(env.APP_PASSWORD?.length >= 12) && "password",
   !env.ANTHROPIC_API_KEY && "key",
-  !(redisUrl() && redisToken()) && "database",
+  addressProblem(),
 ].filter(Boolean);
 
 export const send = (res, status, body, headers = {}) => {
@@ -44,20 +43,14 @@ export function blocked(req, res) {
   return false;
 }
 
-export async function redis(...cmd) {
-  const many = Array.isArray(cmd[0]);
-  const r = await fetch(redisUrl() + (many ? "/pipeline" : ""), {
-    method: "POST", headers: { authorization: "Bearer " + redisToken() }, body: JSON.stringify(many ? cmd[0] : cmd),
-  });
-  const d = await r.json().catch(() => ({}));
-  const bad = many ? Array.isArray(d) && d.find(x => x.error) : d;
-  if (!r.ok || bad?.error) throw new Error("Database: " + (bad?.error || r.status));
-  return many ? d.map(x => x.result) : d.result;
-}
-export const STORE = KEY + ":data";
 // At most 10 wrong passwords per address in 15 minutes.
 export async function tooMany(req) {
-  const k = `${KEY}:tries:${String(req.headers["x-forwarded-for"] || "local").split(",")[0].trim()}`;
-  const [n] = await redis([["INCR", k], ["EXPIRE", k, "900", "NX"]]);
-  return { over: n > 10, clear: () => redis("DEL", k) };
+  const who = String(req.headers["x-forwarded-for"] || "local").split(",")[0].trim();
+  return { over: await store.tries(who) > 10, clear: () => store.clearTries(who) };
 }
+// Database errors: a wrong address or password opens the setup list, anything else can be tried again.
+export const failed = (res, e) => {
+  console.error("Database:", e.code || "", e.message);
+  const code = setupProblem(e);
+  return code ? send(res, 503, { missing: [code] }) : send(res, 500, { error: "The database is not answering. Try again." });
+};

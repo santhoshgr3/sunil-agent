@@ -9,12 +9,15 @@
   const NEED = {
     password: "APP_PASSWORD: a password you choose, at least 12 characters.",
     key: "ANTHROPIC_API_KEY: a key from platform.claude.com.",
-    database: "A database: in Vercel, open Storage and add Upstash for Redis to this project.",
+    database: "DATABASE_URL: in Supabase, choose Connect, copy the Transaction pooler address, and put your database password in it.",
+    pooler: "DATABASE_URL has the direct address. In Supabase, choose Connect and copy the Transaction pooler address instead.",
+    address: "DATABASE_URL is not complete. Copy the Transaction pooler address from Supabase again and replace [YOUR-PASSWORD], brackets included.",
+    login: "DATABASE_URL has the wrong database password, user or region. Copy the Transaction pooler address from Supabase again.",
   };
   let asking;
   const panel = (...kids) => { const d = make("dialog", { className: "signin" }, ...kids); d.oncancel = e => e.preventDefault(); document.body.append(d); d.showModal(); return d; };
   function setup(missing) {
-    if (!document.querySelector(".signin")) panel(make("h2", { textContent: "Finish the setup" }), make("p", { textContent: "This site still needs these in Vercel. Add them, then redeploy." }), make("ul", {}, ...missing.map(m => make("li", { textContent: NEED[m] || m }))));
+    if (!document.querySelector(".signin")) panel(make("h2", { textContent: "Finish the setup" }), make("p", { textContent: "This site still needs these in Vercel, under Settings, Environment Variables. Fix them, then redeploy." }), make("ul", {}, ...missing.map(m => make("li", { textContent: NEED[m] || m }))));
     return new Promise(() => {}); // Nothing can work until the site is redeployed.
   }
   const signIn = () => asking ||= new Promise(done => {
@@ -129,7 +132,10 @@
   };
   sample.limits = async () => ({ webSearch: true, tools: { maxCount: 20 } });
 
-  const first = load();
+  const first = load().catch(e => {
+    panel(make("h2", { textContent: "Your data did not load" }), make("p", { textContent: e.message }), make("button", { className: "go", textContent: "Try again", onclick: () => location.reload() }));
+    return new Promise(() => {});
+  });
   const user = { id: async () => { await first; return "sunil"; } };
   window.claude = { use: async name => ({ user, sample, db: { doc, collection } })[name] || null };
 

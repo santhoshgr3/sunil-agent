@@ -4,30 +4,23 @@ import http from "node:http";
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { randomBytes } from "node:crypto";
 import { extname } from "node:path";
+import { useStore } from "../api/_store.js";
 
 const PORT = 8766, DB = "data/dev-db.json", SEED = "data/online-seed.json", OWN = `localhost:${PORT}`;
 if (existsSync(".env.local")) process.loadEnvFile(".env.local");
 const hasKey = !!process.env.ANTHROPIC_API_KEY;
 
-// A small stand-in for the online database, so testing never touches the real one.
+// Saves to a file instead of the online database, so testing never touches the real data.
 const load = f => existsSync(f) ? JSON.parse(readFileSync(f, "utf8")) : null;
-const pack = d => Object.fromEntries(Object.entries(d || {}).map(([k, v]) => [k, JSON.stringify(v)]));
-const docs = pack(load(DB) || load(SEED));
-const save = () => { mkdirSync("data", { recursive: true }); writeFileSync(DB, JSON.stringify(Object.fromEntries(Object.entries(docs).map(([k, v]) => [k, JSON.parse(v)])), null, 1)); };
-const COMMANDS = {
-  HGETALL: () => Object.entries(docs).flat(), HGET: k => docs[k] ?? null,
-  HSET: (k, v) => { docs[k] = v; save(); return 1; }, HSETNX: (k, v) => k in docs ? 0 : COMMANDS.HSET(k, v),
-  HDEL: k => { delete docs[k]; save(); return 1; }, INCR: () => 1, EXPIRE: () => 1, DEL: () => 1,
-};
-const token = randomBytes(24).toString("hex");
-const db = http.createServer(async (req, res) => {
-  let s = ""; for await (const c of req) s += c;
-  if (req.headers.authorization !== "Bearer " + token) { res.writeHead(401); return res.end("{}"); }
-  const b = JSON.parse(s), run = ([c, , ...a]) => ({ result: COMMANDS[c](...a) });
-  res.end(JSON.stringify(req.url === "/pipeline" ? b.map(run) : run(b)));
+const docs = load(DB) || load(SEED) || {};
+const put = (p, d) => { docs[p] = d; mkdirSync("data", { recursive: true }); writeFileSync(DB, JSON.stringify(docs, null, 1)); return d; };
+useStore({
+  all: async () => docs, set: async (p, d) => put(p, d), update: async (p, d) => p in docs ? put(p, { ...docs[p], ...d }) : null,
+  addNew: async all => Object.entries(all).filter(([p, d]) => !(p in docs) && put(p, d)).length,
+  remove: async p => { put(p, 0); delete docs[p]; writeFileSync(DB, JSON.stringify(docs, null, 1)); },
+  tries: async () => 1, clearTries: async () => {},
 });
-await new Promise(ok => db.listen(0, "127.0.0.1", ok));
-Object.assign(process.env, { KV_REST_API_URL: `http://127.0.0.1:${db.address().port}`, KV_REST_API_TOKEN: token, APP_PASSWORD: randomBytes(24).toString("hex") });
+process.env.APP_PASSWORD = randomBytes(24).toString("hex");
 if (!hasKey) process.env.ANTHROPIC_API_KEY = "not-set";
 
 await import("./build.js");

@@ -42,8 +42,8 @@ The search runs only while the Claude app is open and the computer is awake. A m
 The website runs without Claude's app. It uses its own password, database and Claude API key. Gmail and Indeed connections work only in the Claude version.
 
 1. Import this repository in Vercel. Keep the root directory as it is. `vercel.json` sets everything else.
-2. In the project, open Storage, add **Upstash for Redis** and connect it to the project.
-3. In Settings, Environment Variables, add `APP_PASSWORD` (12 characters or more) and `ANTHROPIC_API_KEY` (from platform.claude.com). Set a monthly spend limit there too.
+2. In Supabase, open your project, choose **Connect** and copy the **Transaction pooler** address. Replace `[YOUR-PASSWORD]`, brackets included, with the database password.
+3. In Settings, Environment Variables, add `DATABASE_URL` (that address), `APP_PASSWORD` (12 characters or more) and `ANTHROPIC_API_KEY` (from platform.claude.com). Set a monthly spend limit there too.
 4. Redeploy, open the site and sign in.
 5. In My details, under This website, choose `data/online-seed.json` to add the saved jobs and resume. That file is private and is not in this repository.
 

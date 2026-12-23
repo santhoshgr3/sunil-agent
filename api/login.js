@@ -1,4 +1,4 @@
-import { body, cookie, missing, passwordOk, send, tooMany } from "./_lib.js";
+import { body, cookie, failed, missing, passwordOk, send, tooMany } from "./_lib.js";
 
 export default async function handler(req, res) {
   try {
@@ -12,7 +12,6 @@ export default async function handler(req, res) {
     await tries.clear();
     send(res, 200, {}, { "set-cookie": cookie(true) });
   } catch (e) {
-    console.error(e);
-    send(res, 500, { error: "The database is not answering. Try again." });
+    failed(res, e);
   }
 }
