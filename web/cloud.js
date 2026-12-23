@@ -8,7 +8,6 @@
   // ---- Sign-in and first setup ----
   const NEED = {
     password: "APP_PASSWORD: a password you choose, at least 12 characters.",
-    key: "ANTHROPIC_API_KEY: a key from platform.claude.com.",
     database: "DATABASE_URL: in Supabase, choose Connect, copy the Transaction pooler address, and put your database password in it.",
     pooler: "DATABASE_URL has the direct address. In Supabase, choose Connect and copy the Transaction pooler address instead.",
     address: "DATABASE_URL is not complete. Copy the Transaction pooler address from Supabase again and replace [YOUR-PASSWORD], brackets included.",

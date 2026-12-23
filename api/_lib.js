@@ -4,9 +4,9 @@ import { addressProblem, setupProblem, store } from "./_store.js";
 
 const env = process.env, DAYS = 30;
 
+// The Claude key is not here: without it only the AI is off.
 export const missing = () => [
   !(env.APP_PASSWORD?.length >= 12) && "password",
-  !env.ANTHROPIC_API_KEY && "key",
   addressProblem(),
 ].filter(Boolean);
 

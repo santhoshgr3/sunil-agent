@@ -21,7 +21,6 @@ useStore({
   tries: async () => 1, clearTries: async () => {},
 });
 process.env.APP_PASSWORD = randomBytes(24).toString("hex");
-if (!hasKey) process.env.ANTHROPIC_API_KEY = "not-set";
 
 await import("./build.js");
 const { cookie } = await import("../api/_lib.js"), session = cookie(true).split(";")[0];
@@ -34,7 +33,6 @@ http.createServer((req, res) => {
   if (req.headers.host !== OWN || (req.headers.origin && req.headers.origin !== "http://" + OWN)) { res.writeHead(403); return res.end("Open http://" + OWN); }
   for (const h of headers) res.setHeader(h.key, h.value);
   const path = new URL(req.url, "http://" + OWN).pathname;
-  if (path === "/api/ai" && !hasKey) { res.writeHead(400, { "content-type": "application/json" }); return res.end('{"error":"The AI needs a Claude API key. Add ANTHROPIC_API_KEY to .env.local and restart."}'); }
   if (Object.hasOwn(api, path)) { req.headers.cookie = session; return api[path](req, res); }
   const name = path === "/" ? "index.html" : path.slice(1), file = "dist/" + name;
   if (!/^[\w-]+\.(html|js|css)$/.test(name) || !existsSync(file)) { res.writeHead(404); return res.end("Not found"); }

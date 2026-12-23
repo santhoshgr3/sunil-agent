@@ -15,6 +15,7 @@ const problem = e => {
 export default async function handler(req, res) {
   if (blocked(req, res)) return;
   if (req.method !== "POST") return send(res, 405, { error: "Use POST." });
+  if (!process.env.ANTHROPIC_API_KEY) return send(res, 400, { error: "The AI is not switched on yet. Everything else works." });
   const { messages, tools = [], web, cache, container } = await body(req).catch(() => ({}));
   if (!Array.isArray(messages) || !messages.length || !Array.isArray(tools)) return send(res, 400, { error: "Nothing was sent." });
 
