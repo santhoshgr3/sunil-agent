@@ -1,6 +1,6 @@
 // Shared by the functions: settings, sign-in cookie and storage. Files starting with _ are not public.
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
-import { addressProblem, setupProblem, store } from "./_store.js";
+import { addressProblem, serverName, setupProblem, store } from "./_store.js";
 
 const env = process.env, DAYS = 30;
 
@@ -52,5 +52,5 @@ export async function tooMany(req) {
 export const failed = (res, e) => {
   console.error("Database:", e.code || "", e.message);
   const code = setupProblem(e);
-  return code ? send(res, 503, { missing: [code] }) : send(res, 500, { error: "The database is not answering. Try again." });
+  return code ? send(res, 503, { missing: [code], server: serverName() }) : send(res, 500, { error: "The database is not answering. Try again." });
 };
